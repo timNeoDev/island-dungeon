@@ -1,5 +1,5 @@
 // Офлайн: отдаём из кэша, а свежую версию подтягиваем в фоне (применится при следующем открытии).
-const CACHE = 'island-v2';
+const CACHE = 'island-v3';
 const FILES = ['./', 'index.html', 'style.css', 'core.js', 'sprites.js', 'ui.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

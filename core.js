@@ -21,7 +21,7 @@
 
   function newState() {
     return {
-      v: 1, wood: 0, stone: 0, iron: 0, gold: 0, food: 5,
+      v: 1, floorFix: true, wood: 0, stone: 0, iron: 0, gold: 0, food: 5,
       sword: 1, armor: 0, house: 1, hp: 20,
       plots: Array.from({ length: 6 }, () => null),
       best: 0, checkpoint: 1, run: null, log: 'Посади ягоды и спустись в подземелье.',
@@ -311,13 +311,24 @@
   }
   function escape(s) {
     if (!canEscape(s)) return false;
+    // Ушёл сам: в следующий раз можно начать с этого же этажа.
+    s.checkpoint = Math.max(s.checkpoint, s.run.floor);
     leave(s, 1);
     s.log = 'Вернулся домой со всей добычей.';
     return true;
   }
 
+  function restore(saved) {
+    const s = { ...newState(), ...saved };
+    if (!saved.floorFix) {
+      if (s.best) s.checkpoint = Math.max(s.checkpoint, s.best + 1);
+      s.floorFix = true;
+    }
+    return s;
+  }
+
   const api = {
-    W, H, CROPS, COSTS, newState, maxHp, attack, defense, canPay,
+    W, H, CROPS, COSTS, restore, newState, maxHp, attack, defense, canPay,
     upgrade, QUESTS, progress, claim, cast, reel, plant, harvest, gather, enter, step, eat, canEscape, escape, makeFloor, reachable,
   };
   if (typeof module !== 'undefined') module.exports = api;

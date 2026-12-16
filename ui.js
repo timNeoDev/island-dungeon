@@ -12,7 +12,7 @@
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY));
-      if (saved && saved.v === 1) return { ...G.newState(), ...saved };
+      if (saved && saved.v === 1) return G.restore(saved);
     } catch (e) { /* испорченное сохранение: начинаем заново */ }
     return G.newState();
   }

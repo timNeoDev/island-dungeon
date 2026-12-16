@@ -33,6 +33,16 @@ f.stats.fish = 3;
 assert(G.claim(f, 2));
 assert.strictEqual(new Set(f.quests.map(q => q.type)).size, 3);
 
+// Уход домой запоминает этаж.
+const d = G.newState();
+G.enter(d, 1, rand);
+d.run.floor = 8; d.run.monsters = [];
+assert(G.escape(d));
+assert.strictEqual(d.checkpoint, 8);
+assert(G.enter(d, 8, rand));
+assert.strictEqual(G.restore({ v: 1, best: 7, checkpoint: 6 }).checkpoint, 8);
+assert.strictEqual(G.restore({ v: 1, best: 7, checkpoint: 6, floorFix: true }).checkpoint, 6);
+
 // Случайные ходы: состояние не ломается и переживает сохранение.
 let t = G.newState(), deepest = 0;
 for (let i = 0; i < 200000; i++) {
