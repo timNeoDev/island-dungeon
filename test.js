@@ -43,11 +43,49 @@ assert(G.enter(d, 8, rand));
 assert.strictEqual(G.restore({ v: 1, best: 7, checkpoint: 6 }).checkpoint, 8);
 assert.strictEqual(G.restore({ v: 1, best: 7, checkpoint: 6, floorFix: true }).checkpoint, 6);
 
+// Карта дня одинакова у всех, попытка одна, герой уравнен.
+const a = G.newState(), b = G.newState();
+b.sword = 9; b.house = 5;
+assert(G.enterDaily(a, '2026-12-17') && G.enterDaily(b, '2026-12-17'));
+assert.deepStrictEqual(a.run, b.run);
+assert.strictEqual(G.attack(a), G.attack(b));
+a.run.monsters = []; assert(G.escape(a));
+assert(!G.enterDaily(a, '2026-12-17') && G.enterDaily(a, '2026-12-18'));
+
+// Дракон даёт выбрать находку, пока не выбрал, ходить нельзя.
+const e = G.newState();
+G.enter(e, 1, rand);
+e.run.floor = 5; e.run.walls = []; e.run.px = 3; e.run.py = 5;
+e.run.monsters = [{ x: 3, y: 4, name: 'Страж', boss: true, hp: 1, atk: 1 }];
+G.step(e, 0, -1, rand);
+assert.strictEqual(e.run.choice.length, 3);
+assert(!G.step(e, 0, 0, rand) && !G.canEscape(e));
+assert(G.pick(e, e.run.choice[0]) && !e.run.choice && e.run.relics.length === 1);
+
+// Призрак друга появляется на своём этаже, монеты с него берутся один раз.
+const h = G.newState();
+h.ghosts = [{ name: 'Друг', floor: 1, key: 'k1' }];
+G.enter(h, 1, rand);
+const gh = h.run.ghosts[0];
+assert(gh);
+h.run.walls = []; h.run.monsters = []; h.run.items = []; h.run.sx = 0; h.run.sy = 0;
+h.run.px = gh.x; h.run.py = gh.y === 8 ? 7 : gh.y + 1;
+G.step(h, 0, gh.y - h.run.py, rand);
+assert.strictEqual(h.run.loot.gold, 5);
+assert.deepStrictEqual(h.claimed, ['k1']);
+
+// Зоны: на каждом этаже есть свои монстры.
+for (let fl = 1; fl <= 45; fl++) {
+  const names = G.makeFloor(fl, rand).monsters.map(m => m.name);
+  assert(names.length && names.every(n => n === 'Страж' || G.ZONES[G.zoneOf(fl)].mobs.includes(n)), 'этаж ' + fl);
+}
+
 // Случайные ходы: состояние не ломается и переживает сохранение.
 let t = G.newState(), deepest = 0;
 for (let i = 0; i < 200000; i++) {
   if (!t.run) assert(G.enter(t, 1, rand));
-  if (rand() < 0.05) G.eat(t);
+  if (t.run.choice) G.pick(t, t.run.choice[0]);
+  else if (rand() < 0.05) G.eat(t, rand);
   else G.step(t, ...[[1, 0], [-1, 0], [0, 1], [0, -1], [0, -1]][Math.floor(rand() * 5)], rand);
   if (t.run) assert(t.hp > 0);
   if (i % 1000 === 0) t = JSON.parse(JSON.stringify(t));

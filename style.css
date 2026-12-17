@@ -101,3 +101,22 @@ button.on { background: #00a886; box-shadow: inset 0 2px 0 #ffffff40, 0 4px 0 #0
 @keyframes rise { to { transform: translateY(-18px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .cell em { display: none; } }
 .card:disabled { opacity: .85; }
+
+h3 { font-size: 15px; color: #ffe27a; padding-top: 4px; }
+input { font: inherit; min-width: 0; border: 0; border-radius: 16px; padding: 9px 12px; background: #fff; color: #1b1546; user-select: text; -webkit-user-select: text; margin-bottom: 4px; }
+.rank { display: flex; align-items: center; gap: 8px; background: #00000045; border-radius: 12px; padding: 8px 12px; }
+.rank b { width: 20px; color: #ffe27a; }
+.rank span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank small { font-size: 12px; font-weight: 500; color: #ddd6ff; }
+.rank.me { background: #00a886; }
+.tabs { grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.tabs button { font-size: 12px; }
+.z1 .cell { background: #2b6c96; } .z1 .cell.alt { background: #3279a5; }
+.z1 .cell.wall { background: linear-gradient(#fff 0 22%, #a9def5 22%); }
+.z2 .cell { background: #5c2330; } .z2 .cell.alt { background: #6a2a36; }
+.z2 .cell.wall { background: linear-gradient(#ffb03a 0 22%, #c4461f 22%); }
+.z3 .cell { background: #17121f; } .z3 .cell.alt { background: #201a2b; }
+.z3 .cell.wall { background: linear-gradient(#7cffc4 0 12%, #2c4a45 12%); }
+#board .cell.exit { background: #ffb52e; }
+.cell.friend .px { opacity: .6; }
+.cell u { position: absolute; bottom: -3px; font-size: 9px; text-decoration: none; background: #000a; border-radius: 4px; padding: 0 3px; max-width: 100%; overflow: hidden; white-space: nowrap; }

@@ -32,6 +32,11 @@
     carrot: '....g..g....|....gg.gg...|.....gGg....|......G.....|...oooooo...|...oyooooo..|....ooooo...|....oyooo...|.....ooo....|.....ooo....|......o.....|............',
     pumpkin: '............|......GG....|.....GG.....|...oooooo...|.ooyooooooo.|.oyoRooRooo.|ooooRooRoooo|ooooRooRoooo|.oooRooRooo.|.oooooooooo.|...oooooo...|............',
     fish: '............|............|.....BBB....|B..BbbbbbB..|BBBbbbbbbbB.|BbbbbbbbkbbB|BBBbbwwbbbB.|B..BwwwwwB..|.....BBB....|............|............|............',
+    crown: '............|............|.y...yy...y.|.yy..yy..yy.|.yyy.yy.yyy.|.yyyyyyyyyy.|.yyryyyyryy.|.yyyyyyyyyy.|.YYYYYYYYYY.|.yyyyyyyyyy.|............|............',
+    wolf: '............|.E.......E..|.EE.....EE..|.EEEEEEEEE..|.EEyEEEyEE..|.EEEEEEEEE..|..EwwwwwE...|...wkkkw....|..EEwwwEE...|.EEEEEEEEEE.|.EE.EE.EE.EE|.ee.ee.ee.ee',
+    slime: '............|............|....bbbb....|..bbwwbbbb..|.bbwbbbbbbb.|.bbbbbbbbbb.|bbkkbbbbkkbb|bbkkbbbbkkbb|bbbbbkkbbbbb|bbbbbbbbbbbb|.BBBBBBBBBB.|............',
+    imp: '.k........k.|.kk......kk.|..rrrrrrrr..|.rrrrrrrrrr.|.rryrrrryrr.|.rrrrrrrrrr.|..rrwkwwrr..|...rrrrrr...|.R.rrrrrr.R.|.RRrrrrrrRR.|....rr.rr...|...kk...kk..',
+    golem: '....NNNN....|...NnnnnN...|...nynnyn...|.NNNnnnnNNN.|NnnNooooNnnN|NnnNnoonNnnN|NnNnnnnnnNnN|NN.NnooNn.NN|oo.nnnnnn.oo|...nn..nn...|..NNn..nNN..|..NNN..NNN..',
     scroll: '............|..NNNNNNNN..|.NyyyyyyyyN.|..ssssssss..|..sNNNNNss..|..ssssssss..|..sNNNNsss..|..ssssssss..|..sNNNNNss..|.NyyyyyyyyN.|..NNNNNNNN..|............',
   };
   const cache = {};

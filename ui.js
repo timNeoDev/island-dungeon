@@ -20,7 +20,28 @@
 
   const img = window.sprite;
   const ICON = Object.fromEntries(['wood', 'stone', 'iron', 'gold', 'food', 'heart', 'sword', 'shield'].map(k => [k, img(k)]));
-  const MOB = { 'Крыса': 'rat', 'Мышь': 'bat', 'Паук': 'spider', 'Скелет': 'skeleton', 'Призрак': 'ghost', 'Огр': 'ogre', 'Страж': 'dragon' };
+  const MOB = { 'Крыса': 'rat', 'Мышь': 'bat', 'Паук': 'spider', 'Скелет': 'skeleton', 'Призрак': 'ghost', 'Огр': 'ogre', 'Страж': 'dragon',
+    'Волк': 'wolf', 'Слизень': 'slime', 'Бес': 'imp', 'Голем': 'golem' };
+  const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  let syncedAt = 0, netError = '';
+
+  // Отправляем свой результат и забираем таблицу. Без сети тихо пробуем позже.
+  async function sync(force) {
+    if (!window.Net.enabled || !s.name || !navigator.onLine || (!force && Date.now() - syncedAt < 30000)) return;
+    syncedAt = Date.now();
+    try {
+      const ghost = s.ghostOut;
+      const board = await window.Net.sync(s, today());
+      if (s.ghostOut === ghost) s.ghostOut = null;
+      s.board = board;
+      s.ghosts = board.ghosts;
+      netError = '';
+      save();
+    } catch (e) {
+      netError = 'Таблица не отвечает, попробую позже.';
+    }
+    if (tab === 'friends' && !s.run) render();
+  }
   const price = c => Object.entries(c).filter(([, v]) => v).map(([k, v]) => `${v}${ICON[k]}`).join(' ');
   const left = ms => {
     const sec = Math.ceil(ms / 1000);
@@ -36,14 +57,14 @@
   const btn = (html, onclick, extra = {}) => el('button', { innerHTML: html, onclick, ...extra });
 
   function act(fn) {
-    return () => { fn(); save(); render(); };
+    return () => { const was = !!s.run; fn(); save(); render(); if (was && !s.run) sync(true); };
   }
 
   function renderTop() {
     const r = s.run;
     const parts = r
-      ? [`${ICON.heart}${s.hp}/${G.maxHp(s)}`, `${ICON.sword}${G.attack(s)}`, `${ICON.shield}${G.defense(s)}`, `${ICON.food}${s.food}`,
-         `Этаж ${r.floor}`, 'Сумка: ' + (price(r.loot) || 'пусто')]
+      ? [`${ICON.heart}${s.hp}/${G.maxHp(s)}`, `${ICON.sword}${G.attack(s)}`, `${ICON.shield}${G.defense(s)}`, `${ICON.food}${G.foodLeft(s)}`,
+         (r.daily ? 'Карта дня · ' : '') + `Этаж ${r.floor}`, 'Сумка: ' + (price(r.loot) || 'пусто')]
       : ['wood', 'stone', 'iron', 'gold', 'food'].map(k => `${ICON[k]}${s[k]}`);
     $('top').replaceChildren(...parts.map(t => chip(t)));
   }
@@ -124,7 +145,10 @@
 
   function diveView() {
     const floors = [...new Set([1, s.checkpoint])];
+    const played = s.daily && s.daily.day === today();
     return el('div', { className: 'scroll' },
+      btn(`${img('crown')}Карта дня<small>${played ? 'сегодня пройдено до этажа ' + s.daily.floor : 'одна попытка, у всех одна и та же'}</small>`,
+        act(() => G.enterDaily(s, today())), { className: 'water', disabled: !!played }),
       el('p', { className: 'note', textContent: 'Свайпай или жми стрелки. Монстры ходят только после тебя. Уйти с добычей можно, когда рядом никого. Если умрёшь, потеряешь половину.' }),
       ...floors.map(f => btn(`${img('ladder')}Спуститься на этаж ${f}`, act(() => G.enter(s, f)), { className: 'primary' })),
       btn(`Кнопки движения: ${leftHand ? 'слева' : 'справа'}<small>переключить под свою руку</small>`, () => {
@@ -134,11 +158,42 @@
       }));
   }
 
+  function friendsView() {
+    const box = el('div', { className: 'scroll' });
+    const note = text => el('p', { className: 'note', textContent: text });
+    if (!window.Net.enabled) {
+      box.append(note('Таблица друзей ещё не подключена.'));
+      return box;
+    }
+    const table = (title, rows) => {
+      box.append(el('h3', { textContent: title }));
+      if (!rows || !rows.length) box.append(note('Пока пусто.'));
+      else rows.forEach((r, i) => box.append(el('div', { className: 'rank' + (r.name === s.name ? ' me' : '') },
+        el('b', { textContent: i + 1 }), el('span', { textContent: r.name }),
+        el('small', { textContent: `этаж ${r.floor} · монстры ${r.kills}${r.fish === undefined ? '' : ' · рыба ' + r.fish}` }))));
+    };
+    if (s.name) {
+      table('Карта дня', s.board && s.board.day === today() ? s.board.daily : []);
+      table('За всё время', s.board && s.board.top);
+      if (netError || !navigator.onLine) box.append(note(netError || 'Нет сети: показана последняя загруженная таблица.'));
+    }
+    const input = el('input', { value: s.name, maxLength: 16, placeholder: 'Твой ник' });
+    box.append(el('div', { className: 'row' }, input, btn(s.name ? 'Сменить ник' : 'Войти в таблицу', () => {
+      const name = input.value.trim().slice(0, 16);
+      input.blur();
+      if (!name) return;
+      s.name = name;
+      s.id = s.id || window.Net.newId();
+      save(); render(); sync(true);
+    }, { className: 'primary' })));
+    return box;
+  }
+
   let last = { hp: 0, mobs: new Map(), floor: 0 };
   function boardView() {
     const r = s.run;
     const view = $('view');
-    const board = el('div', { id: 'board' });
+    const board = el('div', { id: 'board', className: 'z' + G.zoneOf(r.floor) });
     const size = Math.max(24, Math.floor(Math.min(view.clientWidth / G.W, view.clientHeight / G.H)) - 3);
     board.style.gridTemplateColumns = `repeat(${G.W}, ${size}px)`;
     const same = last.floor === r.floor;
@@ -160,6 +215,10 @@
         if (same && before > m.hp) { c.classList.add('hit'); c.append(el('em', { textContent: m.hp - before })); }
       } else if (it) c.innerHTML = ICON[it.type];
       else if (x === r.sx && y === r.sy) { c.innerHTML = img('ladder'); c.classList.add('exit'); }
+      else {
+        const g = (r.ghosts || []).find(e => e.x === x && e.y === y);
+        if (g) { c.innerHTML = img('ghost'); c.classList.add('friend'); c.append(el('u', { textContent: g.name })); }
+      }
       board.append(c);
     }
     last = { hp: s.hp, mobs, floor: r.floor };
@@ -168,13 +227,18 @@
 
   function move(dx, dy) {
     if (!s.run) return;
-    if (G.step(s, dx, dy)) { save(); render(); }
+    if (G.step(s, dx, dy)) { save(); render(); if (!s.run) sync(true); }
   }
 
   function renderControls() {
     if (!s.run) {
-      $('controls').replaceChildren(el('div', { className: 'tabs' }, ...[['farm', img('tree') + 'Остров'], ['build', img('house') + 'Стройка'], ['quests', img('scroll') + 'Дела'], ['dive', img('ladder') + 'Вглубь']]
-        .map(([id, name]) => btn(name, () => { tab = id; render(); }, { className: tab === id ? 'on' : '' }))));
+      $('controls').replaceChildren(el('div', { className: 'tabs' }, ...[['farm', img('tree') + 'Остров'], ['build', img('house') + 'Стройка'], ['quests', img('scroll') + 'Дела'], ['friends', img('crown') + 'Друзья'], ['dive', img('ladder') + 'Вглубь']]
+        .map(([id, name]) => btn(name, () => { tab = id; render(); if (id === 'friends') sync(); }, { className: tab === id ? 'on' : '' }))));
+      return;
+    }
+    if (s.run.choice) {
+      $('controls').replaceChildren(...s.run.choice.map(id =>
+        btn(`${G.RELICS[id].name}<small>${G.RELICS[id].text}</small>`, act(() => G.pick(s, id)), { className: 'water' })));
       return;
     }
     const gap = () => el('span');
@@ -183,12 +247,13 @@
       btn('◀', () => move(-1, 0)), btn('Ждать', () => move(0, 0), { className: 'wait' }), btn('▶', () => move(1, 0)),
       gap(), btn('▼', () => move(0, 1)), gap());
     const actions = el('div', { className: 'actions' },
-      btn(`${ICON.food} Есть (+6)`, act(() => G.eat(s)), { disabled: s.food < 1 || s.hp >= G.maxHp(s) }),
+      btn(`${ICON.food} Есть`, act(() => G.eat(s)), { disabled: G.foodLeft(s) < 1 || s.hp >= G.maxHp(s) }),
       btn(G.canEscape(s) ? 'Домой' : 'Монстр рядом', act(() => G.escape(s)), { disabled: !G.canEscape(s), className: 'primary' }));
     $('controls').replaceChildren(el('div', { className: 'dungeon-controls' + (leftHand ? ' left' : '') }, actions, pad));
   }
 
   function render() {
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') return; // не закрываем клавиатуру
     const oldScroll = $('view').querySelector('.scroll');
     const pos = oldScroll && oldScroll.dataset.tab === tab ? oldScroll.scrollTop : null;
     renderTop();
@@ -196,7 +261,7 @@
     renderControls();
     $('view').replaceChildren();
     document.body.classList.toggle('deep', !!s.run);
-    const views = { farm: farmView, build: buildView, quests: questsView, dive: diveView };
+    const views = { farm: farmView, build: buildView, quests: questsView, friends: friendsView, dive: diveView };
     const node = s.run ? boardView() : views[tab]();
     node.dataset.tab = tab;
     $('view').append(node);
@@ -226,6 +291,10 @@
   $('view').addEventListener('scroll', () => { scrolled = Date.now(); }, true);
   setInterval(() => { if (!touching && Date.now() - scrolled > 1200 && !s.run && tab === 'farm') render(); }, 1000);
 
+  window.addEventListener('online', () => sync(true));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+
   render();
+  sync(true);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
